@@ -1,0 +1,5 @@
+*.pcap
+*.log
+.env
+tyto
+tyto.exe
