@@ -3,7 +3,7 @@
 package event
 
 import (
-	"net"
+	"net/netip"
 	"time"
 )
 
@@ -13,9 +13,9 @@ const Version = 1
 type Event struct {
 	V        int
 	TS       time.Time
-	Proto    string // tcp or udp for now
-	SrcIP    net.IP
-	DstIP    net.IP
+	Proto    string // tcp or udp for now ig
+	SrcIP    netip.Addr // value type, safe as map key, doesnt point into the packet buffer
+	DstIP    netip.Addr
 	SrcPort  uint16
 	DstPort  uint16
 	TCPFlags string // empty for udp
