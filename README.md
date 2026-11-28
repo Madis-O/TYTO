@@ -1,7 +1,9 @@
 # TYTO
 
 <!-- Need a screenshot so ill just placeholder this bullshit.... -->
-(https://www.publicdomainpictures.net/pictures/50000/velka/barn-owl-on-the-black-background.jpg)
+<p align="center">
+  <img src="https://www.publicdomainpictures.net/pictures/50000/velka/barn-owl-on-the-black-background.jpg" alt="TYTO" width="800">
+</p>
 <p align="center"><i>TYTO, my in-house made IDS for Linux. Alerts that explain themselves, by analysts for analysts ^^</i></p>
 
 Soooooo as you may already know I sit in a SOC doing L1 triage, staring at alerts alllllll day. And most of them are junk, trash and spam. Not because nothing happened BUT because the data is scrambled, there's too much junk and not enough good stuff and hey you end up doing the parsing in your head surviving off of caffiene. So I figured why not build the thing I actually want to look at.
