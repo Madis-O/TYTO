@@ -1,0 +1,5 @@
+[
+  { "ip": "10.0.0.5", "port": 2222, "note": "fake ssh on fileserver" },
+  { "ip": "10.0.0.20", "port": 3306, "note": "fake mysql" },
+  { "ip": "10.0.0.20", "port": 5900 }
+]

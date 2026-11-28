@@ -28,8 +28,14 @@ func main() {
 		log.Fatalf("tyto: %v", err)
 	}
 
+	// same deal, no honey.json = no decoys
+	honey, err := detect.LoadHoneyPort("honey.json")
+	if err != nil {
+		log.Fatalf("tyto: %v", err)
+	}
+
 	// new detector.
-	detectors := []detect.Detector{&detect.PortScan{}, &detect.BruteForce{}}
+	detectors := []detect.Detector{&detect.PortScan{}, &detect.BruteForce{}, honey}
 
 	// pick the line format once, not per packet
 	eventLine, alertLine := sink.KV, sink.KVAlert
