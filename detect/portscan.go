@@ -2,14 +2,110 @@
 // A shell for now, logic in soon.
 package detect
 
-import "github.com/Madis-O/TYTO/event"
+import (
+	"fmt"
+	"net/netip"
+	"strings"
+	"time"
 
-// pointer receivers so it can hold state once the logic is in
-type PortScan struct{}
+	"github.com/Madis-O/TYTO/event"
+)
+
+// imma break down in short what is what
+const (
+	scanWindow   = 10 * time.Second // how far back we look
+	scanMinPorts = 20               // distinct dst ports in the window = scan
+	scanCooldown = 60 * time.Second // one alert per source per this long
+)
+
+// what one source ip has been up to inside the window
+type scanSrc struct {
+	ports     map[uint16]time.Time     // dst port -> last hit
+	hosts     map[netip.Addr]time.Time // dst ip -> last hit
+	lastAlert time.Time
+}
+
+type PortScan struct {
+	srcs      map[netip.Addr]*scanSrc
+	lastPrune time.Time
+}
 
 func (p *PortScan) Name() string { return "portscan" }
 
 func (p *PortScan) Feed(ev event.Event) (string, bool) {
-	// TODO: portscan logic
-	return "", false
+	if !isAttempt(ev) {
+		return "", false
+	}
+	// lazy init, main just does &PortScan{}
+	if p.srcs == nil {
+		p.srcs = map[netip.Addr]*scanSrc{}
+	}
+	p.prune(ev.TS)
+
+	s := p.srcs[ev.SrcIP]
+	if s == nil {
+		s = &scanSrc{ports: map[uint16]time.Time{}, hosts: map[netip.Addr]time.Time{}}
+		p.srcs[ev.SrcIP] = s
+	}
+	s.ports[ev.DstPort] = ev.TS
+	s.hosts[ev.DstIP] = ev.TS
+	oldest := s.trim(ev.TS.Add(-scanWindow))
+
+	if len(s.ports) < scanMinPorts || ev.TS.Sub(s.lastAlert) < scanCooldown {
+		return "", false
+	}
+	s.lastAlert = ev.TS
+
+	secs := ev.TS.Sub(oldest).Seconds()
+	if len(s.hosts) == 1 {
+		return fmt.Sprintf("portscan from %s: %d ports on %s in %.1fs",
+			ev.SrcIP, len(s.ports), ev.DstIP, secs), true
+	}
+	return fmt.Sprintf("portscan from %s: %d ports across %d hosts in %.1fs",
+		ev.SrcIP, len(s.ports), len(s.hosts), secs), true
+}
+
+// tcp SYN without ACK = someones knocking, udp has no handshake so every packet counts clearly.
+func isAttempt(ev event.Event) bool {
+	switch ev.Proto {
+	case "tcp":
+		return strings.Contains(ev.TCPFlags, "SYN") && !strings.Contains(ev.TCPFlags, "ACK")
+	case "udp":
+		return true
+	}
+	return false
+}
+
+// drops hits older than cutoff, gives back the oldest hit still in the window (to save your mem)
+func (s *scanSrc) trim(cutoff time.Time) time.Time {
+	var oldest time.Time
+	for port, t := range s.ports {
+		if t.Before(cutoff) {
+			delete(s.ports, port)
+		} else if oldest.IsZero() || t.Before(oldest) {
+			oldest = t
+		}
+	}
+	for ip, t := range s.hosts {
+		if t.Before(cutoff) {
+			delete(s.hosts, ip)
+		}
+	}
+	return oldest
+}
+
+// once per window, sweep every source so quiet ones dont sit in memory forever cus in this economy we cant afford that
+// keep a source while its cooldown runs, otherwise it could alert again right away which as a SOC analyst you know is not what we want, besides ticket merging is tedious enough as is
+func (p *PortScan) prune(now time.Time) {
+	if now.Sub(p.lastPrune) < scanWindow {
+		return
+	}
+	p.lastPrune = now
+	cutoff := now.Add(-scanWindow)
+	for ip, s := range p.srcs {
+		s.trim(cutoff)
+		if len(s.ports) == 0 && now.Sub(s.lastAlert) >= scanCooldown {
+			delete(p.srcs, ip)
+		}
+	}
 }
