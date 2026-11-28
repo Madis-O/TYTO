@@ -1,5 +1,5 @@
 //portscan.go  TYTO portscan detector
-// A shell for now, logic in soon.
+// Flags a source hitting 20+ distinct ports in 10s, one alert per 60s per source.
 package detect
 
 import (
@@ -71,7 +71,8 @@ func isAttempt(ev event.Event) bool {
 	case "tcp":
 		return strings.Contains(ev.TCPFlags, "SYN") && !strings.Contains(ev.TCPFlags, "ACK")
 	case "udp":
-		return true
+		// low src port = server reply (dns, ntp, quic), not someone scanning
+		return ev.SrcPort >= 1024
 	}
 	return false
 }
