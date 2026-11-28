@@ -14,6 +14,7 @@ import (
 	"github.com/Madis-O/TYTO/detect"
 	"github.com/Madis-O/TYTO/enrich"
 	"github.com/Madis-O/TYTO/event"
+	"github.com/Madis-O/TYTO/incident"
 	"github.com/Madis-O/TYTO/sink"
 	"github.com/Madis-O/TYTO/source"
 )
@@ -67,7 +68,9 @@ func main() {
 		eventLine, alertLine = sink.JSON, sink.JSONAlert
 	}
 
-	// events only show with -v, alerts always get the card + a machine line
+	incidents := &incident.Grouper{}
+
+	// events only show with -v, alerts get a card or a short line plus always a machine line
 	emit := func(ev event.Event) {
 		if *verbose {
 			eventLine(ev)
@@ -77,8 +80,13 @@ func main() {
 			if a, fired := d.Feed(ev); fired {
 				a = book.Enrich(a)
 				a = seen.Enrich(a)
-				sink.Card(a)
-				alertLine(a)
+				a, full := incidents.Add(a)
+				if full {
+					sink.Card(a)
+				} else {
+					sink.Update(a)
+				}
+				alertLine(a) // machines always get every alert
 			}
 		}
 	}

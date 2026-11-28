@@ -28,6 +28,11 @@ func Card(a alert.Alert) {
 	}
 }
 
+// one liner for more of the same incident, so its not 500 cards of bullshit
+func Update(a alert.Alert) {
+	fmt.Printf("+ %s  %s  %s\n", a.Incident, a.Detector, a.TLDR)
+}
+
 // under an hour = new, otherwise since when. days once its a day or more
 func seenLine(age time.Duration, first time.Time) string {
 	if age < time.Hour {
