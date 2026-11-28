@@ -8,6 +8,7 @@ import "github.com/Madis-O/TYTO/alert"
 // TODO: fields, probably id, alerts, first/last seen
 type Incident struct{}
 
+// TODO: id = TYTO-INC-YYYYMMDD-XXXXXX, 6 upper hex off SHA256 of the first alert so replays get the same id. google said ID shape is preem.
 // TODO: holds open incidents
 type Grouper struct{}
 

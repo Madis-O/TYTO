@@ -71,6 +71,7 @@ func (b *BruteForce) Feed(ev event.Event) (alert.Alert, bool) {
 		TS:       ev.TS,
 		Detector: b.Name(),
 		Sev:      alert.SevMed,
+		Conf:     alert.SevMed, // could be a chatty legit client too or just your claude code trying to connect lmao.
 		Src:      ev.SrcIP,
 		Dst:      ev.DstIP,
 		TLDR: fmt.Sprintf("bruteforce from %s: %d SYNs to %s:%d in %.1fs",

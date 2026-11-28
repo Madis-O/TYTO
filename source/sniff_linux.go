@@ -35,6 +35,7 @@ func Sniff(iface string, emit func(event.Event)) error {
 		if !ok {
 			continue // arp, ipv6, icmp etc, skip for now
 		}
+		ev.Source = "sniff"
 		emit(ev)
 	}
 }

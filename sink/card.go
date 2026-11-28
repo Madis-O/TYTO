@@ -16,8 +16,15 @@ func Card(a alert.Alert) {
 	fmt.Printf("tl;dr  %s\n", a.TLDR)
 	fmt.Printf("who    %s\n", label(a.SrcName, a.Src))
 	fmt.Printf("target %s\n", label(a.DstName, a.Dst))
+	if !a.FirstSeen.IsZero() {
+		fmt.Printf("seen   since %s\n", stamp(a.FirstSeen))
+	}
+	fmt.Printf("conf   %s\n", a.Conf)
 	fmt.Printf("mitre  %s\n", a.Mitre)
 	fmt.Printf("next   %s\n", a.Next)
+	if a.Incident != "" {
+		fmt.Printf("inc    %s\n", a.Incident)
+	}
 }
 
 // name (the IP) if assets.json knows it, otherwise just the IP

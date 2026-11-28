@@ -28,7 +28,7 @@ func TestBruteForceSSHFiresOnce(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("15 syns to 22: want 1 alert, got %d", len(got))
 	}
-	if got[0].Detector != "bruteforce" || got[0].Mitre != "Credential Access T1110" {
+	if got[0].Detector != "bruteforce" || got[0].Mitre != "Credential Access T1110" || got[0].Conf != "med" {
 		t.Errorf("wrong alert: %+v", got[0])
 	}
 }

@@ -71,6 +71,7 @@ func (p *PortScan) Feed(ev event.Event) (alert.Alert, bool) {
 		TS:       ev.TS,
 		Detector: p.Name(),
 		Sev:      alert.SevHigh,
+		Conf:     alert.SevHigh, // 20 ports in 10s is no accident
 		Src:      ev.SrcIP,
 		Dst:      ev.DstIP,
 		TLDR:     tldr,

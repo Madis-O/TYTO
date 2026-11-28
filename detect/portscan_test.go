@@ -45,7 +45,7 @@ func TestPortScanFiresOnce(t *testing.T) {
 		t.Fatalf("50 port syn scan: want 1 alert, got %d", len(got))
 	}
 	a := got[0]
-	if a.V != alert.Version || a.Detector != "portscan" || a.Sev != alert.SevHigh {
+	if a.V != alert.Version || a.Detector != "portscan" || a.Sev != alert.SevHigh || a.Conf != alert.SevHigh {
 		t.Errorf("wrong header fields: %+v", a)
 	}
 	if a.Src != scanner || a.Dst != victim {
