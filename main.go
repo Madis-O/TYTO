@@ -6,6 +6,7 @@ import (
 	"flag"
 	"log"
 
+	"github.com/Madis-O/TYTO/assets"
 	"github.com/Madis-O/TYTO/detect"
 	"github.com/Madis-O/TYTO/event"
 	"github.com/Madis-O/TYTO/sink"
@@ -19,6 +20,12 @@ func main() {
 	verbose := flag.Bool("v", false, "print every event, not just alerts")
 	flag.Parse()
 	log.SetFlags(0)
+
+	// just optional shit, looked up in the dir you run tyto from
+	book, err := assets.Load("assets.json")
+	if err != nil {
+		log.Fatalf("tyto: %v", err)
+	}
 
 	// new detector.
 	detectors := []detect.Detector{&detect.PortScan{}}
@@ -36,6 +43,7 @@ func main() {
 		}
 		for _, d := range detectors {
 			if a, fired := d.Feed(ev); fired {
+				a = book.Enrich(a)
 				sink.Card(a)
 				alertLine(a)
 			}

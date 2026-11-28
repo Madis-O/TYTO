@@ -1,0 +1,6 @@
+{
+  "10.0.0.1": { "name": "Gateway", "crit": "high" },
+  "10.0.0.5": { "name": "FileServer", "crit": "high" },
+  "10.0.0.20": { "name": "Lab-Box", "crit": "low" },
+  "10.0.0.30": { "name": "Printer", "crit": "med" }
+}

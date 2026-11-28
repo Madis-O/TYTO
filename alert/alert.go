@@ -25,6 +25,8 @@ type Alert struct {
 	Sev      string     `json:"sev"` // low, med or high
 	Src      netip.Addr `json:"src"`
 	Dst      netip.Addr `json:"dst"`
+	SrcName  string     `json:"src_name"` // from assets.json, so empty if we dont know it
+	DstName  string     `json:"dst_name"`
 	TLDR     string     `json:"tldr"`  // one line, what happened
 	Mitre    string     `json:"mitre"` // tactic + technique id
 	Next     string     `json:"next"`  // what the analyst should do now
