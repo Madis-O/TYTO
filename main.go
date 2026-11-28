@@ -28,7 +28,7 @@ func main() {
 	}
 
 	// new detector.
-	detectors := []detect.Detector{&detect.PortScan{}}
+	detectors := []detect.Detector{&detect.PortScan{}, &detect.BruteForce{}}
 
 	// pick the line format once, not per packet
 	eventLine, alertLine := sink.KV, sink.KVAlert
