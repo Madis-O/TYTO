@@ -1,5 +1,6 @@
 //event.go  TYTO event struct
 // One decoded packet, the thing everything after capture works with.
+
 package event
 
 import (

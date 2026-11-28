@@ -1,5 +1,6 @@
 //alert.go  TYTO alert struct
 // What a detector hands back when it fires. Sinks turn this into cards and lines.
+
 package alert
 
 import (

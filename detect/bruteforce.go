@@ -1,5 +1,6 @@
 //bruteforce.go  TYTO brute force detector
 // Flags one source hammering the same login port on the same box, 10+ SYNs in 30s.
+
 package detect
 
 import (
@@ -14,9 +15,9 @@ import (
 
 // same shit as before but for brute force (honestly dont got much in for brute force, most of the time in my SOC experience its just some lazy ass script kiddie with a TOR IP hammering with a lazy pre made list of users and passwords. in general a shitty IPS could stop it.)
 const (
-	bfWindow   = 30 * time.Second 
-	bfMinSYNs  = 10               
-	bfCooldown = 60 * time.Second 
+	bfWindow   = 30 * time.Second
+	bfMinSYNs  = 10
+	bfCooldown = 60 * time.Second
 )
 
 // ftp, SSH, TelNet (legacy shit), smb, rdp, vnc. stuff people guess passwords on

@@ -1,5 +1,6 @@
 //detector.go  TYTO detector slot
 // The interface every detector plugs into. Gets fed Events, says when something is off.
+
 package detect
 
 import (

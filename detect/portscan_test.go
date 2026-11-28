@@ -1,5 +1,6 @@
 //portscan_test.go  TYTO portscan tests
 // A real scan fires once, dns replies dont fire at all.
+
 package detect
 
 import (

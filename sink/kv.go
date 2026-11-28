@@ -1,5 +1,6 @@
 //kv.go  TYTO key=value sink
 // Prints Events and Alerts as one key=value line each on stdout.
+
 package sink
 
 import (

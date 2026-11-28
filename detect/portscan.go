@@ -1,5 +1,6 @@
 //portscan.go  TYTO portscan detector
 // Flags a source hitting 20+ distinct ports in 10s, one alert per 60s per source.
+
 package detect
 
 import (

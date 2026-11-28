@@ -1,5 +1,6 @@
 //bruteforce_test.go  TYTO brute force tests
 // Hammering SSH fires once, the same hammering on port 80 doesnt
+
 package detect
 
 import (

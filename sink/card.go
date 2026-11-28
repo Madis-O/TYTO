@@ -1,5 +1,6 @@
 //card.go  TYTO alert card
 // Layer 1, the human readable block per alert. Readable at 2 AM is the goal
+
 package sink
 
 import (

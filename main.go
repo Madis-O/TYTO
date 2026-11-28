@@ -1,5 +1,6 @@
 //main.go  TYTO central entry point
 // Reads flags and wires the packet source into the kv sink. Redone
+
 package main
 
 import (
@@ -13,7 +14,6 @@ import (
 	"github.com/Madis-O/TYTO/source"
 )
 
-//FUck. 
 func main() {
 	iface := flag.String("i", "vmbr2", "interface to sniff")
 	asJSON := flag.Bool("json", false, "machine lines as json instead of key=value")

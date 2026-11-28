@@ -1,5 +1,6 @@
 //json.go  TYTO json sink
 // Same lines as kv.go but as json, one object per line on stdout.
+
 package sink
 
 import (

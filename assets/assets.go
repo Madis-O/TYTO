@@ -1,5 +1,6 @@
 //assets.go  TYTO asset book
 // Loads assets.json (ip -> name + crit) and uses it to name ips and bump sev on alerts.
+
 package assets
 
 import (

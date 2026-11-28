@@ -1,5 +1,6 @@
 //sniff.go  TYTO packet source
 // Opens a raw socket on one interface, decodes ipv4 tcp/udp into Events and hands each to emit. Linux only.
+
 package source
 
 import (
