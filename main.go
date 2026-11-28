@@ -4,7 +4,6 @@ package main
 
 import (
 	"flag"
-	"fmt"
 	"log"
 
 	"github.com/Madis-O/TYTO/detect"
@@ -16,18 +15,29 @@ import (
 //FUck. 
 func main() {
 	iface := flag.String("i", "vmbr2", "interface to sniff")
+	asJSON := flag.Bool("json", false, "machine lines as json instead of key=value")
+	verbose := flag.Bool("v", false, "print every event, not just alerts")
 	flag.Parse()
 	log.SetFlags(0)
 
 	// new detector.
 	detectors := []detect.Detector{&detect.PortScan{}}
 
-	// every event goes to the sink and through every detector
+	// pick the line format once, not per packet
+	eventLine, alertLine := sink.KV, sink.KVAlert
+	if *asJSON {
+		eventLine, alertLine = sink.JSON, sink.JSONAlert
+	}
+
+	// events only show with -v, alerts always get the card + a machine line
 	emit := func(ev event.Event) {
-		sink.KV(ev)
+		if *verbose {
+			eventLine(ev)
+		}
 		for _, d := range detectors {
 			if a, fired := d.Feed(ev); fired {
-				fmt.Println("[TYTO] " + a.TLDR)
+				sink.Card(a)
+				alertLine(a)
 			}
 		}
 	}

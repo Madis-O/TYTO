@@ -17,14 +17,15 @@ const (
 	SevHigh = "high"
 )
 
+// json keys match the kv keys so both outputs read the same
 type Alert struct {
-	V        int
-	TS       time.Time
-	Detector string
-	Sev      string // low, med or high
-	Src      netip.Addr
-	Dst      netip.Addr
-	TLDR     string // one line, what happened
-	Mitre    string // tactic + technique id
-	Next     string // what the analyst should do now
+	V        int        `json:"v"`
+	TS       time.Time  `json:"ts"`
+	Detector string     `json:"detector"`
+	Sev      string     `json:"sev"` // low, med or high
+	Src      netip.Addr `json:"src"`
+	Dst      netip.Addr `json:"dst"`
+	TLDR     string     `json:"tldr"`  // one line, what happened
+	Mitre    string     `json:"mitre"` // tactic + technique id
+	Next     string     `json:"next"`  // what the analyst should do now
 }
