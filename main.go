@@ -18,6 +18,7 @@ func main() {
 	iface := flag.String("i", "vmbr2", "interface to sniff")
 	asJSON := flag.Bool("json", false, "machine lines as json instead of key=value")
 	verbose := flag.Bool("v", false, "print every event, not just alerts")
+	pcap := flag.String("r", "", "replay a pcap file instead of sniffing live")
 	flag.Parse()
 	log.SetFlags(0)
 
@@ -48,6 +49,13 @@ func main() {
 				alertLine(a)
 			}
 		}
+	}
+
+	if *pcap != "" {
+		if err := source.Replay(*pcap, emit); err != nil {
+			log.Fatalf("tyto: %v", err)
+		}
+		return
 	}
 
 	// Sniff only returns when something broke
