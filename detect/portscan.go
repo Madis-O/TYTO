@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Madis-O/TYTO/alert"
 	"github.com/Madis-O/TYTO/event"
 )
 
@@ -32,9 +33,9 @@ type PortScan struct {
 
 func (p *PortScan) Name() string { return "portscan" }
 
-func (p *PortScan) Feed(ev event.Event) (string, bool) {
+func (p *PortScan) Feed(ev event.Event) (alert.Alert, bool) {
 	if !isAttempt(ev) {
-		return "", false
+		return alert.Alert{}, false
 	}
 	// lazy init, main just does &PortScan{}
 	if p.srcs == nil {
@@ -52,17 +53,29 @@ func (p *PortScan) Feed(ev event.Event) (string, bool) {
 	oldest := s.trim(ev.TS.Add(-scanWindow))
 
 	if len(s.ports) < scanMinPorts || ev.TS.Sub(s.lastAlert) < scanCooldown {
-		return "", false
+		return alert.Alert{}, false
 	}
 	s.lastAlert = ev.TS
 
 	secs := ev.TS.Sub(oldest).Seconds()
-	if len(s.hosts) == 1 {
-		return fmt.Sprintf("portscan from %s: %d ports on %s in %.1fs",
-			ev.SrcIP, len(s.ports), ev.DstIP, secs), true
+	tldr := fmt.Sprintf("portscan from %s: %d ports on %s in %.1fs",
+		ev.SrcIP, len(s.ports), ev.DstIP, secs)
+	if len(s.hosts) > 1 {
+		tldr = fmt.Sprintf("portscan from %s: %d ports across %d hosts in %.1fs",
+			ev.SrcIP, len(s.ports), len(s.hosts), secs)
 	}
-	return fmt.Sprintf("portscan from %s: %d ports across %d hosts in %.1fs",
-		ev.SrcIP, len(s.ports), len(s.hosts), secs), true
+	// multi host scan: Dst is just the last host it hit
+	return alert.Alert{
+		V:        alert.Version,
+		TS:       ev.TS,
+		Detector: p.Name(),
+		Sev:      alert.SevHigh,
+		Src:      ev.SrcIP,
+		Dst:      ev.DstIP,
+		TLDR:     tldr,
+		Mitre:    "Discovery T1046",
+		Next:     fmt.Sprintf("is %s yours? if not, isolate it", ev.SrcIP),
+	}, true
 }
 
 // tcp SYN without ACK = someones knocking, udp has no handshake so every packet counts clearly.

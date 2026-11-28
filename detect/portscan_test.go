@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Madis-O/TYTO/alert"
 	"github.com/Madis-O/TYTO/event"
 )
 
@@ -17,15 +18,15 @@ var (
 	t0      = time.Unix(1700000000, 0)
 )
 
-// feeds everything, counts how often it fired
-func countFires(d Detector, evs []event.Event) int {
-	n := 0
+// feeds everything, gives back every alert that fired
+func collect(d Detector, evs []event.Event) []alert.Alert {
+	var got []alert.Alert
 	for _, ev := range evs {
-		if _, fired := d.Feed(ev); fired {
-			n++
+		if a, fired := d.Feed(ev); fired {
+			got = append(got, a)
 		}
 	}
-	return n
+	return got
 }
 
 func TestPortScanFiresOnce(t *testing.T) {
@@ -38,8 +39,25 @@ func TestPortScanFiresOnce(t *testing.T) {
 			SrcPort: 40000, DstPort: uint16(1 + i), TCPFlags: "SYN",
 		})
 	}
-	if n := countFires(&PortScan{}, evs); n != 1 {
-		t.Fatalf("50 port syn scan: want 1 alert, got %d", n)
+	got := collect(&PortScan{}, evs)
+	if len(got) != 1 {
+		t.Fatalf("50 port syn scan: want 1 alert, got %d", len(got))
+	}
+	a := got[0]
+	if a.V != alert.Version || a.Detector != "portscan" || a.Sev != alert.SevHigh {
+		t.Errorf("wrong header fields: %+v", a)
+	}
+	if a.Src != scanner || a.Dst != victim {
+		t.Errorf("wrong src/dst: %s -> %s", a.Src, a.Dst)
+	}
+	if a.Mitre != "Discovery T1046" {
+		t.Errorf("wrong mitre: %q", a.Mitre)
+	}
+	if a.Next != "is 10.0.0.66 yours? if not, isolate it" {
+		t.Errorf("wrong next: %q", a.Next)
+	}
+	if a.TLDR != "portscan from 10.0.0.66: 20 ports on 10.0.0.5 in 1.9s" {
+		t.Errorf("wrong tldr: %q", a.TLDR)
 	}
 }
 
@@ -53,7 +71,7 @@ func TestPortScanIgnoresDNSReplies(t *testing.T) {
 			SrcPort: 53, DstPort: uint16(33000 + i*311),
 		})
 	}
-	if n := countFires(&PortScan{}, evs); n != 0 {
-		t.Fatalf("dns replies: want 0 alerts, got %d", n)
+	if got := collect(&PortScan{}, evs); len(got) != 0 {
+		t.Fatalf("dns replies: want 0 alerts, got %d", len(got))
 	}
 }

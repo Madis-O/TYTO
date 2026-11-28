@@ -26,8 +26,8 @@ func main() {
 	emit := func(ev event.Event) {
 		sink.KV(ev)
 		for _, d := range detectors {
-			if alert, fired := d.Feed(ev); fired {
-				fmt.Println("[TYTO] " + alert)
+			if a, fired := d.Feed(ev); fired {
+				fmt.Println("[TYTO] " + a.TLDR)
 			}
 		}
 	}
