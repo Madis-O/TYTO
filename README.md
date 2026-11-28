@@ -1,8 +1,7 @@
 # TYTO
 
-<!-- Need a screenshot so ill just placeholder this bullshit.... -->
 <p align="center">
-  <img src="https://www.publicdomainpictures.net/pictures/50000/velka/barn-owl-on-the-black-background.jpg" alt="TYTO" width="800">
+  <img src="TYTO_OWL.png" alt="TYTO" width="420">
 </p>
 <p align="center"><i>TYTO, my in-house made IDS for Linux. Alerts that explain themselves, by analysts for analysts ^^</i></p>
 
