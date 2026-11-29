@@ -5,9 +5,11 @@ package main
 
 import (
 	"flag"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 
 	"github.com/Madis-O/TYTO/assets"
@@ -21,8 +23,11 @@ import (
 	"github.com/Madis-O/TYTO/source"
 )
 
+// set at build: go build -ldflags "-X main.version=0.3.0"
+var version = "dev"
+
 func main() {
-	iface := flag.String("i", "vmbr2", "interface to sniff")
+	iface := flag.String("i", "auto", "interface to sniff, auto = the default route one, \"\" = off")
 	asJSON := flag.Bool("json", false, "machine lines as json instead of key=value")
 	verbose := flag.Bool("v", false, "print every event, not just alerts")
 	pcap := flag.String("r", "", "replay a pcap file instead of sniffing live")
@@ -31,8 +36,17 @@ func main() {
 	snap := flag.Int("snap", 0, "cut evidence packets to this many bytes, 0 = full")
 	dnsLive := flag.String("dns", "", "follow an adguard querylog.json live")
 	dnsReplay := flag.String("dns-replay", "", "read an adguard querylog.json once and stop")
+	dir := flag.String("dir", ".", "where tyto keeps its files (assets.json, honey.json, blocklist/, firstseen.json, evid/)")
+	outFile := flag.String("out", "", "machine lines to this file instead of the screen, appended")
+	showVersion := flag.Bool("version", false, "print the version and stop")
 	flag.Parse()
 	log.SetFlags(0)
+
+	if *showVersion {
+		fmt.Println("tyto", version)
+		return
+	}
+	at := func(name string) string { return filepath.Join(*dir, name) }
 
 	// server first, pi is opt in cus priorities is priorities. besides pi is limited so the default is server.
 	p, err := profile.Get(*prof)
@@ -41,19 +55,19 @@ func main() {
 	}
 
 	// just optional shit, looked up in the dir you run tyto from
-	book, err := assets.Load("assets.json")
+	book, err := assets.Load(at("assets.json"))
 	if err != nil {
 		log.Fatalf("tyto: %v", err)
 	}
 
 	// same deal, no honey.json = no decoys
-	honey, err := detect.LoadHoneyPort("honey.json")
+	honey, err := detect.LoadHoneyPort(at("honey.json"))
 	if err != nil {
 		log.Fatalf("tyto: %v", err)
 	}
 
 	// no folder = no lists, same deal
-	bl, err := detect.LoadBlocklist("blocklist")
+	bl, err := detect.LoadBlocklist(at("blocklist"))
 	if err != nil {
 		log.Fatalf("tyto: %v", err)
 	}
@@ -63,7 +77,7 @@ func main() {
 		log.Fatalf("tyto: pick replay (-r, -dns-replay) or live (-i, -dns), not both")
 	}
 
-	seenPath := "firstseen.json"
+	seenPath := at("firstseen.json")
 	if replay {
 		seenPath = ""
 	}
@@ -85,6 +99,19 @@ func main() {
 	// new detector.
 	detectors := []detect.Detector{&detect.PortScan{}, &detect.BruteForce{}, honey, &detect.DNS{}, bl}
 
+	if *outFile != "" {
+		path := *outFile
+		if !filepath.IsAbs(path) {
+			path = at(path)
+		}
+		f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+		if err != nil {
+			log.Fatalf("tyto: cant open %s: %v", path, err)
+		}
+		defer f.Close()
+		sink.SetOut(f)
+	}
+
 	// pick the line format once, not per packet
 	eventLine, alertLine := sink.KV, sink.KVAlert
 	if *asJSON {
@@ -93,7 +120,7 @@ func main() {
 
 	incidents := &incident.Grouper{}
 	rb := ring.New(p.RingAge, p.RingBytes)
-	evid := sink.NewEvid("evid", p.EvidCap, *snap, incident.Quiet)
+	evid := sink.NewEvid(at("evid"), p.EvidCap, *snap, incident.Quiet)
 
 	// events only show with -v, alerts get a card or a short line plus always a machine line
 	emit := func(ev event.Event, raw []byte) {
@@ -152,6 +179,11 @@ func main() {
 			close(q)
 		}()
 	} else {
+		if *iface == "auto" {
+			if *iface, err = source.DefaultIface(); err != nil {
+				log.Fatalf("tyto: %v", err)
+			}
+		}
 		live := func(name string, run func() error) {
 			go func() {
 				err := run()
@@ -170,6 +202,7 @@ func main() {
 		if *iface == "" && *dnsLive == "" {
 			log.Fatalf("tyto: nothing to watch, give -i and/or -dns")
 		}
+		log.Printf("tyto %s, profile %s, sniffing %q, dns %q, files in %s", version, p.Name, *iface, *dnsLive, *dir)
 	}
 
 	for it := range q {

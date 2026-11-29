@@ -6,13 +6,12 @@ package sink
 import (
 	"encoding/json"
 	"log"
-	"os"
 
 	"github.com/Madis-O/TYTO/alert"
 	"github.com/Madis-O/TYTO/event"
 )
 
-var enc = json.NewEncoder(os.Stdout)
+var enc = json.NewEncoder(out)
 
 func JSON(ev event.Event) { write(ev) }
 
