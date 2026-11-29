@@ -52,6 +52,12 @@ func main() {
 		log.Fatalf("tyto: %v", err)
 	}
 
+	// no folder = no lists, same deal
+	bl, err := detect.LoadBlocklist("blocklist")
+	if err != nil {
+		log.Fatalf("tyto: %v", err)
+	}
+
 	replay := *pcap != "" || *dnsReplay != ""
 	if replay && *dnsLive != "" {
 		log.Fatalf("tyto: pick replay (-r, -dns-replay) or live (-i, -dns), not both")
@@ -77,7 +83,7 @@ func main() {
 	}()
 
 	// new detector.
-	detectors := []detect.Detector{&detect.PortScan{}, &detect.BruteForce{}, honey, &detect.DNS{}}
+	detectors := []detect.Detector{&detect.PortScan{}, &detect.BruteForce{}, honey, &detect.DNS{}, bl}
 
 	// pick the line format once, not per packet
 	eventLine, alertLine := sink.KV, sink.KVAlert

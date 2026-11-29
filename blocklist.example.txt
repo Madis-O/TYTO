@@ -1,0 +1,6 @@
+# drop lists like this in blocklist/ , any name ending in .txt
+# one ip or domain per line, hosts file lines work too
+192.0.2.66
+192.0.2.67  # inline comments are fine
+evil.example
+0.0.0.0 malware.example
