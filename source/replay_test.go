@@ -18,7 +18,8 @@ import (
 )
 
 // 30 SYNs from 10.0.0.66 to 30 ports on 10.0.0.5, 100ms apart. lives in a temp dir, never in the repo
-func fakeScan(t *testing.T) string {
+// ng = write it as pcapng like wireshark does
+func fakeScan(t *testing.T, ng bool) string {
 	path := filepath.Join(t.TempDir(), "scan.pcap")
 	f, err := os.Create(path)
 	if err != nil {
@@ -26,9 +27,22 @@ func fakeScan(t *testing.T) string {
 	}
 	defer f.Close()
 
-	w := pcapgo.NewWriter(f)
-	if err := w.WriteFileHeader(65535, layers.LinkTypeEthernet); err != nil {
-		t.Fatal(err)
+	var w interface {
+		WritePacket(gopacket.CaptureInfo, []byte) error
+	}
+	if ng {
+		nw, err := pcapgo.NewNgWriter(f, layers.LinkTypeEthernet)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer nw.Flush()
+		w = nw
+	} else {
+		pw := pcapgo.NewWriter(f)
+		if err := pw.WriteFileHeader(65535, layers.LinkTypeEthernet); err != nil {
+			t.Fatal(err)
+		}
+		w = pw
 	}
 	t0 := time.Unix(1700000000, 0)
 	for i := 0; i < 30; i++ {
@@ -61,10 +75,14 @@ func fakeScan(t *testing.T) string {
 	return path
 }
 
-func TestReplayPortScan(t *testing.T) {
+func TestReplayPortScan(t *testing.T) { replayScan(t, false) }
+
+func TestReplayPcapng(t *testing.T) { replayScan(t, true) }
+
+func replayScan(t *testing.T, ng bool) {
 	ps := &detect.PortScan{}
 	var evs, alerts int
-	err := Replay(fakeScan(t), func(ev event.Event, _ []byte) {
+	err := Replay(fakeScan(t, ng), func(ev event.Event, _ []byte) {
 		evs++
 		if ev.Source != "replay" {
 			t.Errorf("source: want replay, got %q", ev.Source)

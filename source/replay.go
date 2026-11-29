@@ -10,6 +10,7 @@ import (
 	"os"
 
 	"github.com/Madis-O/TYTO/event"
+	"github.com/gopacket/gopacket"
 	"github.com/gopacket/gopacket/layers"
 	"github.com/gopacket/gopacket/pcapgo"
 )
@@ -22,10 +23,10 @@ func Replay(path string, emit func(event.Event, []byte)) error {
 	}
 	defer f.Close()
 
-	// plain pcap only. wireshark saves pcapng by default so save as pcap, found out the hard way.
-	r, err := pcapgo.NewReader(f)
+	// pcap or pcapng now, wireshark saves pcapng by default (found out the hard way)
+	r, err := open(f)
 	if err != nil {
-		return fmt.Errorf("%s isnt a pcap (pcapng wont work): %v", path, err)
+		return fmt.Errorf("%s isnt a pcap or pcapng: %v", path, err)
 	}
 	// decode expects ethernet and anything else would just give 0 events quietly
 	if r.LinkType() != layers.LinkTypeEthernet {
@@ -47,4 +48,25 @@ func Replay(path string, emit func(event.Event, []byte)) error {
 		ev.Source = "replay"
 		emit(ev, data)
 	}
+}
+
+// both readers have these two, thats all replay needs
+type packetReader interface {
+	ReadPacketData() ([]byte, gopacket.CaptureInfo, error)
+	LinkType() layers.LinkType
+}
+
+// first 4 bytes tell: 0a0d0d0a = pcapng, anything else try plain pcap
+func open(f *os.File) (packetReader, error) {
+	magic := make([]byte, 4)
+	if _, err := io.ReadFull(f, magic); err != nil {
+		return nil, err
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return nil, err
+	}
+	if string(magic) == "\x0a\x0d\x0d\x0a" {
+		return pcapgo.NewNgReader(f, pcapgo.DefaultNgReaderOptions)
+	}
+	return pcapgo.NewReader(f)
 }
