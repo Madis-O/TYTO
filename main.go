@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	"github.com/Madis-O/TYTO/assets"
 	"github.com/Madis-O/TYTO/detect"
@@ -66,6 +67,18 @@ func main() {
 		log.Fatalf("tyto: %v", err)
 	}
 
+	// env empty = sentinel off. bad keys stop us here, not 10 min later when stuff goes to shit
+	sent, err := sink.SentinelFromEnv()
+	if err != nil {
+		log.Fatalf("tyto: %v", err)
+	}
+	if sent != nil {
+		if err := sent.Check(); err != nil {
+			log.Fatalf("tyto: %v", err)
+		}
+		go sent.Run(10 * time.Second)
+	}
+
 	// no folder = no lists, same deal
 	bl, err := detect.LoadBlocklist(at("blocklist"))
 	if err != nil {
@@ -92,6 +105,11 @@ func main() {
 		<-sig
 		if err := seen.Save(); err != nil {
 			log.Fatalf("tyto: %v", err)
+		}
+		if sent != nil {
+			if err := sent.Flush(); err != nil {
+				log.Fatalf("tyto: last alerts didnt make it to sentinel: %v", err)
+			}
 		}
 		os.Exit(0)
 	}()
@@ -146,6 +164,9 @@ func main() {
 					sink.Update(a)
 				}
 				alertLine(a) // machines always get every alert
+				if sent != nil {
+					sent.Add(a)
+				}
 				if raw != nil {
 					if err := evid.Alert(a, rb.For(a.Src)); err != nil {
 						log.Fatalf("tyto: %v", err)
@@ -209,6 +230,11 @@ func main() {
 		emit(it.ev, it.raw)
 	}
 	evid.Close()
+	if sent != nil {
+		if err := sent.Flush(); err != nil {
+			log.Fatalf("tyto: last alerts didnt make it to sentinel: %v", err)
+		}
+	}
 }
 
 // well fuck me had to delete a lot (more so moving), anything for cleanlyness huh.
