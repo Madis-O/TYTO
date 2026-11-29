@@ -29,6 +29,8 @@ func main() {
 	seenDays := flag.Int("seen-days", 30, "forget IPs quiet this many days, 0 = never")
 	prof := flag.String("profile", "server", "server or pi, sets memory + disk limits")
 	snap := flag.Int("snap", 0, "cut evidence packets to this many bytes, 0 = full")
+	dnsLive := flag.String("dns", "", "follow an adguard querylog.json live")
+	dnsReplay := flag.String("dns-replay", "", "read an adguard querylog.json once and stop")
 	flag.Parse()
 	log.SetFlags(0)
 
@@ -50,8 +52,13 @@ func main() {
 		log.Fatalf("tyto: %v", err)
 	}
 
+	replay := *pcap != "" || *dnsReplay != ""
+	if replay && *dnsLive != "" {
+		log.Fatalf("tyto: pick replay (-r, -dns-replay) or live (-i, -dns), not both")
+	}
+
 	seenPath := "firstseen.json"
-	if *pcap != "" {
+	if replay {
 		seenPath = ""
 	}
 	seen, err := enrich.LoadFirstSeen(seenPath, *seenDays, p.SeenCap)
@@ -70,7 +77,7 @@ func main() {
 	}()
 
 	// new detector.
-	detectors := []detect.Detector{&detect.PortScan{}, &detect.BruteForce{}, honey}
+	detectors := []detect.Detector{&detect.PortScan{}, &detect.BruteForce{}, honey, &detect.DNS{}}
 
 	// pick the line format once, not per packet
 	eventLine, alertLine := sink.KV, sink.KVAlert
@@ -115,21 +122,54 @@ func main() {
 		}
 	}
 
-	if *pcap != "" {
-		if err := source.Replay(*pcap, emit); err != nil {
-			log.Fatalf("tyto: %v", err)
+	// one queue, detectors cant handle two sources at once
+	type item struct {
+		ev  event.Event
+		raw []byte
+	}
+	q := make(chan item, 4096)
+	push := func(ev event.Event, raw []byte) { q <- item{ev, raw} }
+
+	if replay {
+		// one after another so incident ids stay the same
+		go func() {
+			if *pcap != "" {
+				if err := source.Replay(*pcap, push); err != nil {
+					log.Fatalf("tyto: %v", err)
+				}
+			}
+			if *dnsReplay != "" {
+				if err := source.DNSLogReplay(*dnsReplay, push); err != nil {
+					log.Fatalf("tyto: %v", err)
+				}
+			}
+			close(q)
+		}()
+	} else {
+		live := func(name string, run func() error) {
+			go func() {
+				err := run()
+				if serr := seen.Save(); serr != nil {
+					log.Printf("tyto: %v", serr)
+				}
+				log.Fatalf("tyto: %s: %v", name, err)
+			}()
 		}
-		evid.Close()
-		return
+		if *iface != "" {
+			live("sniff", func() error { return source.Sniff(*iface, push) })
+		}
+		if *dnsLive != "" {
+			live("dnslog", func() error { return source.DNSLog(*dnsLive, push) })
+		}
+		if *iface == "" && *dnsLive == "" {
+			log.Fatalf("tyto: nothing to watch, give -i and/or -dns")
+		}
 	}
 
-	// Sniff only returns when something broke
-	if err := source.Sniff(*iface, emit); err != nil {
-		if serr := seen.Save(); serr != nil {
-			log.Printf("tyto: %v", serr)
-		}
-		log.Fatalf("tyto: %v", err)
+	for it := range q {
+		emit(it.ev, it.raw)
 	}
+	evid.Close()
 }
 
 // well fuck me had to delete a lot (more so moving), anything for cleanlyness huh.

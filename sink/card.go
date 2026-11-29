@@ -16,7 +16,9 @@ func Card(a alert.Alert) {
 	fmt.Printf("[%s] %s\n", strings.ToUpper(a.Sev), a.Detector)
 	fmt.Printf("tl;dr  %s\n", a.TLDR)
 	fmt.Printf("who    %s\n", label(a.SrcName, a.Src))
-	fmt.Printf("target %s\n", label(a.DstName, a.Dst))
+	if a.Dst.IsValid() {
+		fmt.Printf("target %s\n", label(a.DstName, a.Dst))
+	}
 	if !a.FirstSeen.IsZero() {
 		fmt.Printf("seen   %s\n", seenLine(a.TS.Sub(a.FirstSeen), a.FirstSeen))
 	}

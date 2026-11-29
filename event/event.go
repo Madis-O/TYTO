@@ -9,7 +9,7 @@ import (
 )
 
 // bump this when the fields change so old logs stay readable
-const Version = 2
+const Version = 3
 
 // json keys match the kv keys so both outputs read the same
 type Event struct {
@@ -23,5 +23,6 @@ type Event struct {
 	DstPort  uint16     `json:"dport"`
 	TCPFlags string     `json:"flags"`  // empty for udp
 	Domain   string     `json:"domain"` // only dns has one
+	RCode    string     `json:"rcode"`  // NOERROR, NXDOMAIN etc
 	// ports and flags stay zero when theres none cus its easier so, dnslog events wont have them either
 }
