@@ -27,7 +27,7 @@ func ev(ts time.Time, src, dst netip.Addr) event.Event {
 }
 
 func TestFirstSeenBothDirections(t *testing.T) {
-	f, _ := LoadFirstSeen("", 30)
+	f, _ := LoadFirstSeen("", 30, 1000)
 	f.Seen(ev(t0, attacker, box))
 	f.Seen(ev(t0.Add(27*day), box, other))
 	a := f.Enrich(alert.Alert{Src: box})
@@ -39,7 +39,7 @@ func TestFirstSeenBothDirections(t *testing.T) {
 func TestFirstSeenMemoryOnly(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
-	f, _ := LoadFirstSeen("", 30)
+	f, _ := LoadFirstSeen("", 30, 1000)
 	f.Seen(ev(t0, attacker, box))
 	if err := f.Save(); err != nil {
 		t.Fatal(err)
@@ -51,12 +51,12 @@ func TestFirstSeenMemoryOnly(t *testing.T) {
 
 func TestFirstSeenSaveLoad(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "firstseen.json")
-	f, _ := LoadFirstSeen(path, 30)
+	f, _ := LoadFirstSeen(path, 30, 1000)
 	f.Seen(ev(t0, attacker, box))
 	if err := f.Save(); err != nil {
 		t.Fatal(err)
 	}
-	g, err := LoadFirstSeen(path, 30)
+	g, err := LoadFirstSeen(path, 30, 1000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestFirstSeenSaveLoad(t *testing.T) {
 
 func forgetRun(t *testing.T, keepDays int) alert.Alert {
 	path := filepath.Join(t.TempDir(), "firstseen.json")
-	f, _ := LoadFirstSeen(path, keepDays)
+	f, _ := LoadFirstSeen(path, keepDays, 1000)
 	f.Seen(ev(t0, attacker, box))
 	f.Seen(ev(t0.Add(31*day), other, box))
 	if err := f.Save(); err != nil {
@@ -91,7 +91,7 @@ func TestFirstSeenKeepForever(t *testing.T) {
 func TestFirstSeenBadFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "firstseen.json")
 	os.WriteFile(path, []byte(`{"not an ip":{}}`), 0o600)
-	if _, err := LoadFirstSeen(path, 30); err == nil {
+	if _, err := LoadFirstSeen(path, 30, 1000); err == nil {
 		t.Fatal("bad ip in file should error")
 	}
 }

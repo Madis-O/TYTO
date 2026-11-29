@@ -19,10 +19,7 @@ import (
 	"github.com/Madis-O/TYTO/event"
 )
 
-const (
-	seenCap   = 100_000         // safety net so a pi doesnt run out of memory (got something cooking for my pi people. but for Dns specifically tho. still.)
-	saveEvery = 5 * time.Minute // wall clock, dont hammer the sd card and ofc keeps it alive for longer.
-)
+const saveEvery = 5 * time.Minute // wall clock, dont hammer the sd card and ofc keeps it alive for longer.
 
 type seen struct {
 	First time.Time `json:"first"`
@@ -35,15 +32,17 @@ type FirstSeen struct {
 	path     string
 	keep     time.Duration // forget after this long quiet, 0 = never
 	ips      map[netip.Addr]*seen
+	cap      int // safety net so a pi doesnt run out of memory (got something cooking for my pi people. but for Dns specifically tho. still.) comes from the profile now
 	newest   time.Time
 	lastSave time.Time
 }
 
 // missing file = fresh start. broken file = error
-func LoadFirstSeen(path string, keepDays int) (*FirstSeen, error) {
+func LoadFirstSeen(path string, keepDays, cap int) (*FirstSeen, error) {
 	f := &FirstSeen{
 		path:     path,
 		keep:     time.Duration(keepDays) * 24 * time.Hour,
+		cap:      cap,
 		ips:      map[netip.Addr]*seen{},
 		lastSave: time.Now(),
 	}
@@ -97,7 +96,7 @@ func (f *FirstSeen) note(ip netip.Addr, ts time.Time) {
 		s.Last = ts
 		return
 	}
-	if len(f.ips) >= seenCap {
+	if len(f.ips) >= f.cap {
 		f.evict()
 	}
 	f.ips[ip] = &seen{First: ts, Last: ts}

@@ -15,7 +15,7 @@ import (
 )
 
 // reads the whole file then returns, nil means got to the end fine
-func Replay(path string, emit func(event.Event)) error {
+func Replay(path string, emit func(event.Event, []byte)) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return fmt.Errorf("cant open %s: %v", path, err)
@@ -45,6 +45,6 @@ func Replay(path string, emit func(event.Event)) error {
 			continue
 		}
 		ev.Source = "replay"
-		emit(ev)
+		emit(ev, data)
 	}
 }

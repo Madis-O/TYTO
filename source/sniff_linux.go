@@ -13,7 +13,7 @@ import (
 )
 
 // blocks forever, only comes back with an error
-func Sniff(iface string, emit func(event.Event)) error {
+func Sniff(iface string, emit func(event.Event, []byte)) error {
 	// raw sockets need root, no point going further without it
 	if os.Geteuid() != 0 {
 		return errors.New("need root, run with sudo")
@@ -36,6 +36,6 @@ func Sniff(iface string, emit func(event.Event)) error {
 			continue // arp, ipv6, icmp etc, skip for now
 		}
 		ev.Source = "sniff"
-		emit(ev)
+		emit(ev, data)
 	}
 }

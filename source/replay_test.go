@@ -64,7 +64,7 @@ func fakeScan(t *testing.T) string {
 func TestReplayPortScan(t *testing.T) {
 	ps := &detect.PortScan{}
 	var evs, alerts int
-	err := Replay(fakeScan(t), func(ev event.Event) {
+	err := Replay(fakeScan(t), func(ev event.Event, _ []byte) {
 		evs++
 		if ev.Source != "replay" {
 			t.Errorf("source: want replay, got %q", ev.Source)
@@ -82,7 +82,7 @@ func TestReplayPortScan(t *testing.T) {
 }
 
 func TestReplayMissingFile(t *testing.T) {
-	if err := Replay("nope.pcap", func(event.Event) {}); err == nil {
+	if err := Replay("nope.pcap", func(event.Event, []byte) {}); err == nil {
 		t.Fatal("missing file should error, got nil")
 	}
 }

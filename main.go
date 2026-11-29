@@ -15,6 +15,8 @@ import (
 	"github.com/Madis-O/TYTO/enrich"
 	"github.com/Madis-O/TYTO/event"
 	"github.com/Madis-O/TYTO/incident"
+	"github.com/Madis-O/TYTO/profile"
+	"github.com/Madis-O/TYTO/ring"
 	"github.com/Madis-O/TYTO/sink"
 	"github.com/Madis-O/TYTO/source"
 )
@@ -25,8 +27,16 @@ func main() {
 	verbose := flag.Bool("v", false, "print every event, not just alerts")
 	pcap := flag.String("r", "", "replay a pcap file instead of sniffing live")
 	seenDays := flag.Int("seen-days", 30, "forget IPs quiet this many days, 0 = never")
+	prof := flag.String("profile", "server", "server or pi, sets memory + disk limits")
+	snap := flag.Int("snap", 0, "cut evidence packets to this many bytes, 0 = full")
 	flag.Parse()
 	log.SetFlags(0)
+
+	// server first, pi is opt in cus priorities is priorities. besides pi is limited so the default is server.
+	p, err := profile.Get(*prof)
+	if err != nil {
+		log.Fatalf("tyto: %v", err)
+	}
 
 	// just optional shit, looked up in the dir you run tyto from
 	book, err := assets.Load("assets.json")
@@ -44,7 +54,7 @@ func main() {
 	if *pcap != "" {
 		seenPath = ""
 	}
-	seen, err := enrich.LoadFirstSeen(seenPath, *seenDays)
+	seen, err := enrich.LoadFirstSeen(seenPath, *seenDays, p.SeenCap)
 	if err != nil {
 		log.Fatalf("tyto: %v", err)
 	}
@@ -69,11 +79,20 @@ func main() {
 	}
 
 	incidents := &incident.Grouper{}
+	rb := ring.New(p.RingAge, p.RingBytes)
+	evid := sink.NewEvid("evid", p.EvidCap, *snap, incident.Quiet)
 
 	// events only show with -v, alerts get a card or a short line plus always a machine line
-	emit := func(ev event.Event) {
+	emit := func(ev event.Event, raw []byte) {
 		if *verbose {
 			eventLine(ev)
+		}
+		// raw is nil for log sources, nothing to keep then
+		if raw != nil {
+			rb.Push(ev.TS, ev.SrcIP, ev.DstIP, raw)
+			if err := evid.Packet(ev.TS, ev.SrcIP, ev.DstIP, raw); err != nil {
+				log.Fatalf("tyto: %v", err)
+			}
 		}
 		seen.Seen(ev)
 		for _, d := range detectors {
@@ -87,6 +106,11 @@ func main() {
 					sink.Update(a)
 				}
 				alertLine(a) // machines always get every alert
+				if raw != nil {
+					if err := evid.Alert(a, rb.For(a.Src)); err != nil {
+						log.Fatalf("tyto: %v", err)
+					}
+				}
 			}
 		}
 	}
@@ -95,6 +119,7 @@ func main() {
 		if err := source.Replay(*pcap, emit); err != nil {
 			log.Fatalf("tyto: %v", err)
 		}
+		evid.Close()
 		return
 	}
 

@@ -10,6 +10,6 @@ import (
 )
 
 // TODO: tail the log, parse each query line, emit. Event has no domain field yet
-func DNSLog(path string, emit func(event.Event)) error {
+func DNSLog(path string, emit func(event.Event, []byte)) error {
 	return errors.New("dnslog not built yet")
 }

@@ -11,6 +11,6 @@ import (
 	"github.com/Madis-O/TYTO/event"
 )
 
-func Sniff(iface string, emit func(event.Event)) error {
+func Sniff(iface string, emit func(event.Event, []byte)) error {
 	return errors.New("live sniff is linux only, use -r file.pcap")
 }

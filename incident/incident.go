@@ -13,7 +13,7 @@ import (
 	"github.com/Madis-O/TYTO/alert"
 )
 
-const quiet = 30 * time.Minute
+const Quiet = 30 * time.Minute
 
 type Incident struct {
 	ID          string
@@ -37,7 +37,7 @@ func (g *Grouper) Add(a alert.Alert) (alert.Alert, bool) {
 	g.prune(a.TS)
 
 	inc := g.open[a.Src]
-	if inc == nil || a.TS.Sub(inc.Last) >= quiet {
+	if inc == nil || a.TS.Sub(inc.Last) >= Quiet {
 		inc = &Incident{ID: newID(a), Src: a.Src, First: a.TS, Sev: a.Sev, Conf: a.Conf}
 		g.open[a.Src] = inc
 		inc.Last, inc.Count = a.TS, 1
@@ -65,12 +65,12 @@ func newID(a alert.Alert) string {
 }
 
 func (g *Grouper) prune(now time.Time) {
-	if now.Sub(g.lastPrune) < quiet {
+	if now.Sub(g.lastPrune) < Quiet {
 		return
 	}
 	g.lastPrune = now
 	for ip, inc := range g.open {
-		if now.Sub(inc.Last) >= quiet {
+		if now.Sub(inc.Last) >= Quiet {
 			delete(g.open, ip)
 		}
 	}
